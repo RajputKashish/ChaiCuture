@@ -1,0 +1,156 @@
+/* Main App Styles */
+.app-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.app-header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.app-header h1 {
+  color: #1e293b;
+  font-size: 2rem;
+  margin-bottom: 0.5rem;
+}
+
+.app-header p {
+  color: #64748b;
+  font-size: 1rem;
+}
+
+/* Selection Info Bar */
+.selection-info {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  background-color: #f1f5f9;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+}
+
+.selection-info span {
+  color: #475569;
+  font-weight: 500;
+}
+
+/* Overlay Panel Styles */
+.selection-overlay {
+  padding: 1rem;
+}
+
+.selection-overlay h4 {
+  margin: 0 0 1rem 0;
+  color: #1e293b;
+  font-size: 0.9rem;
+}
+
+.selection-overlay .input-group {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.selection-overlay input {
+  width: 100px;
+  padding: 0.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+
+.selection-overlay input:focus {
+  outline: none;
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+/* Custom Checkbox Header */
+.custom-header-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.chevron-icon {
+  font-size: 0.8rem;
+  color: #6366f1;
+}
+
+/* DataTable Custom Styles */
+.p-datatable .p-datatable-header {
+  background-color: #f8fafc;
+  border: none;
+  padding: 1rem;
+}
+
+.p-datatable .p-datatable-thead>tr>th {
+  background-color: #f1f5f9;
+  color: #1e293b;
+  font-weight: 600;
+  border: none;
+  padding: 1rem;
+}
+
+.p-datatable .p-datatable-tbody>tr {
+  transition: background-color 0.2s ease;
+}
+
+.p-datatable .p-datatable-tbody>tr:hover {
+  background-color: #f8fafc;
+}
+
+.p-datatable .p-datatable-tbody>tr>td {
+  border-bottom: 1px solid #f1f5f9;
+  padding: 0.75rem 1rem;
+  color: #475569;
+}
+
+/* Paginator Styles */
+.p-paginator {
+  background-color: #f8fafc;
+  border: none;
+  padding: 1rem;
+}
+
+.p-paginator .p-paginator-pages .p-paginator-page.p-highlight {
+  background-color: #6366f1;
+  color: white;
+}
+
+/* Loading Overlay */
+.loading-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(255, 255, 255, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.loading-overlay .p-progress-spinner {
+  width: 60px;
+  height: 60px;
+}
+
+/* Error Message */
+.error-message {
+  text-align: center;
+  padding: 2rem;
+  color: #dc2626;
+  background-color: #fef2f2;
+  border-radius: 8px;
+  margin: 1rem 0;
+}
+
+.error-message button {
+  margin-top: 1rem;
+}

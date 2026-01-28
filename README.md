@@ -1,73 +1,47 @@
-# React + TypeScript + Vite
+# Chai Culture — Coming Soon Landing Page
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Royal-themed “Coming Soon” landing page for **Chai Culture** (premium instant chai premix).
 
-Currently, two official plugins are available:
+## Design choices (2–3 sentences)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+The UI uses **warm, royal tones** (deep browns, creams, and gold accents) with subtle ornament textures and a glassy card to evoke a premium “royal household” feel without looking heavy. Typography pairs a classic serif headline with clean sans-serif body text for elegance and readability. A countdown + gold CTA create clear focus while keeping the layout minimal and mobile-first.
 
-## React Compiler
+## Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Logo + tagline + brand description**
+- **Launching Soon** badge + live **countdown**
+- **Email signup** with validation + success state (demo stores emails in `localStorage`)
+- **Social icons**
+- **Mobile responsive** layout
 
-## Expanding the ESLint configuration
+## Run locally
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Build
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm run build
+npm run preview
 ```
+
+## Swap in the real logo
+
+Replace `src/assets/chai-culture-logo.svg` with the provided logo and keep the same filename (or update the import in `src/App.tsx`).
+
+## Deploy (Netlify)
+
+1. Push this repo to GitHub.
+2. Create a new site on Netlify → “Import from Git”.
+3. **Build command**: `npm run build`
+4. **Publish directory**: `dist`
+
+## Deploy (Vercel)
+
+1. Push this repo to GitHub.
+2. Import project in Vercel.
+3. Framework preset: **Vite**
+4. Build output: `dist`

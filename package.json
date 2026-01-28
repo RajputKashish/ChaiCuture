@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "lint": "eslint ."
   },
   "dependencies": {
     "primeicons": "^7.0.0",
@@ -30,3 +30,4 @@
     "vite": "^7.2.4"
   }
 }
+

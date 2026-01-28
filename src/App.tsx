@@ -1,317 +1,228 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { DataTable, type DataTablePageEvent, type DataTableSelectionMultipleChangeEvent } from 'primereact/datatable';
-import { Column } from 'primereact/column';
-import { Button } from 'primereact/button';
-import { OverlayPanel } from 'primereact/overlaypanel';
-import { InputNumber } from 'primereact/inputnumber';
-import { ProgressSpinner } from 'primereact/progressspinner';
-import { Checkbox } from 'primereact/checkbox';
-
-import type { Artwork } from './types';
-import { fetchArtworks, PAGE_SIZE } from './api';
+import { useEffect, useMemo, useState } from 'react';
 import './App.css';
+import logoUrl from './assets/chai-culture-logo.svg';
 
 function App() {
-  // Data state
-  const [artworks, setArtworks] = useState<Artwork[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const LAUNCH_DATE_ISO = '2026-03-15T10:00:00+05:30';
 
-  // Pagination state
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalRecords, setTotalRecords] = useState(0);
-  const [first, setFirst] = useState(0);
+  const [email, setEmail] = useState('');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [message, setMessage] = useState<string>('');
 
-  // Selection state - count-based approach for persistent selection
-  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  const [deselectedIds, setDeselectedIds] = useState<Set<number>>(new Set());
-  const [selectAllCount, setSelectAllCount] = useState(0);
-
-  // Refs
-  const overlayRef = useRef<OverlayPanel>(null);
-  const [customSelectCount, setCustomSelectCount] = useState<number | null>(null);
-
-  // Fetch artworks when page changes
-  const loadArtworks = useCallback(async (page: number) => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await fetchArtworks(page);
-      setArtworks(response.data);
-      setTotalRecords(response.pagination.total);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load artworks');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const launchDate = useMemo(() => new Date(LAUNCH_DATE_ISO), []);
+  const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
-    loadArtworks(currentPage);
-  }, [currentPage, loadArtworks]);
+    const id = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
 
-  // Calculate which rows should be selected based on our selection state
-  const getSelectedRows = useCallback((): Artwork[] => {
-    return artworks.filter((artwork) => {
-      const globalIndex = (currentPage - 1) * PAGE_SIZE + artworks.indexOf(artwork);
+  const countdown = useMemo(() => {
+    const diff = launchDate.getTime() - now.getTime();
+    const clamped = Math.max(0, diff);
+    const totalSeconds = Math.floor(clamped / 1000);
+    const days = Math.floor(totalSeconds / 86400);
+    const hours = Math.floor((totalSeconds % 86400) / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    return { diff, days, hours, minutes, seconds };
+  }, [launchDate, now]);
 
-      // Check if explicitly deselected
-      if (deselectedIds.has(artwork.id)) {
-        return false;
-      }
-
-      // Check if explicitly selected
-      if (selectedIds.has(artwork.id)) {
-        return true;
-      }
-
-      // Check if within selectAllCount range
-      if (globalIndex < selectAllCount) {
-        return true;
-      }
-
-      return false;
-    });
-  }, [artworks, currentPage, selectedIds, deselectedIds, selectAllCount]);
-
-  // Handle page change
-  const onPageChange = (event: DataTablePageEvent) => {
-    setFirst(event.first);
-    const newPage = Math.floor(event.first / PAGE_SIZE) + 1;
-    setCurrentPage(newPage);
-  };
-
-  // Handle selection change
-  const onSelectionChange = (event: DataTableSelectionMultipleChangeEvent<Artwork[]>) => {
-    const newSelection = event.value;
-    const currentSelection = getSelectedRows();
-
-    // Find newly selected items
-    const newlySelected = newSelection.filter(
-      (item) => !currentSelection.some((s) => s.id === item.id)
-    );
-
-    // Find newly deselected items
-    const newlyDeselected = currentSelection.filter(
-      (item) => !newSelection.some((s) => s.id === item.id)
-    );
-
-    // Update state
-    const newSelectedIds = new Set(selectedIds);
-    const newDeselectedIds = new Set(deselectedIds);
-
-    newlySelected.forEach((item) => {
-      newSelectedIds.add(item.id);
-      newDeselectedIds.delete(item.id);
-    });
-
-    newlyDeselected.forEach((item) => {
-      newSelectedIds.delete(item.id);
-      // Only add to deselectedIds if the item was selected via selectAllCount
-      const globalIndex = (currentPage - 1) * PAGE_SIZE + artworks.indexOf(item);
-      if (globalIndex < selectAllCount) {
-        newDeselectedIds.add(item.id);
-      }
-    });
-
-    setSelectedIds(newSelectedIds);
-    setDeselectedIds(newDeselectedIds);
-  };
-
-  // Handle custom row selection
-  const handleCustomSelect = () => {
-    if (customSelectCount && customSelectCount > 0) {
-      // Reset individual selections and set the count
-      setSelectedIds(new Set());
-      setDeselectedIds(new Set());
-      setSelectAllCount(customSelectCount);
-      overlayRef.current?.hide();
+  const launchLabel = useMemo(() => {
+    try {
+      return launchDate.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+    } catch {
+      return 'Launching Soon';
     }
-  };
+  }, [launchDate]);
 
-  // Calculate total selected count
-  const getTotalSelectedCount = (): number => {
-    let count = selectAllCount;
+  const validateEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i.test(value.trim());
 
-    // Add explicitly selected items (that aren't already in the selectAllCount range)
-    selectedIds.forEach((id) => {
-      const artwork = artworks.find((a) => a.id === id);
-      if (artwork) {
-        const globalIndex = (currentPage - 1) * PAGE_SIZE + artworks.indexOf(artwork);
-        if (globalIndex >= selectAllCount) {
-          count++;
-        }
-      }
-    });
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = email.trim();
 
-    // We need to track selected items that we can't see on current page
-    // For simplicity, we count what we can verify
-    count += Array.from(selectedIds).filter((id) => {
-      const onCurrentPage = artworks.some((a) => a.id === id);
-      if (onCurrentPage) return false;
-      return true; // Assume items not on current page are still selected
-    }).length;
-
-    // Subtract deselected items
-    count -= deselectedIds.size;
-
-    return Math.max(0, count);
-  };
-
-  // Check if all rows on current page are selected
-  const isAllCurrentPageSelected = (): boolean => {
-    return artworks.every((artwork) => {
-      const globalIndex = (currentPage - 1) * PAGE_SIZE + artworks.indexOf(artwork);
-
-      if (deselectedIds.has(artwork.id)) return false;
-      if (selectedIds.has(artwork.id)) return true;
-      if (globalIndex < selectAllCount) return true;
-
-      return false;
-    });
-  };
-
-  // Toggle all on current page
-  const toggleAllCurrentPage = () => {
-    const allSelected = isAllCurrentPageSelected();
-    const newSelectedIds = new Set(selectedIds);
-    const newDeselectedIds = new Set(deselectedIds);
-
-    if (allSelected) {
-      // Deselect all on current page
-      artworks.forEach((artwork) => {
-        const globalIndex = (currentPage - 1) * PAGE_SIZE + artworks.indexOf(artwork);
-        newSelectedIds.delete(artwork.id);
-        if (globalIndex < selectAllCount) {
-          newDeselectedIds.add(artwork.id);
-        }
-      });
-    } else {
-      // Select all on current page
-      artworks.forEach((artwork) => {
-        newSelectedIds.add(artwork.id);
-        newDeselectedIds.delete(artwork.id);
-      });
+    if (!trimmed) {
+      setStatus('error');
+      setMessage('Please enter your email to get early access.');
+      return;
+    }
+    if (!validateEmail(trimmed)) {
+      setStatus('error');
+      setMessage('That email doesn’t look right. Please double-check it.');
+      return;
     }
 
-    setSelectedIds(newSelectedIds);
-    setDeselectedIds(newDeselectedIds);
+    setStatus('loading');
+    setMessage('');
+
+    // Demo-only: simulate a network request and store locally.
+    await new Promise((r) => window.setTimeout(r, 650));
+    const key = 'chai-culture:signup';
+    const existing = (() => {
+      try {
+        const raw = window.localStorage.getItem(key);
+        return raw ? (JSON.parse(raw) as { emails: string[] }) : { emails: [] };
+      } catch {
+        return { emails: [] };
+      }
+    })();
+    const emails = Array.from(new Set([...(existing.emails ?? []), trimmed]));
+    try {
+      window.localStorage.setItem(key, JSON.stringify({ emails }));
+    } catch {
+      // ignore
+    }
+
+    setStatus('success');
+    setMessage('Welcome to the guest list. We’ll notify you at launch.');
+    setEmail('');
   };
-
-  // Custom header with checkbox and dropdown trigger
-  const selectionHeader = (
-    <div className="custom-header-checkbox">
-      <Checkbox
-        checked={isAllCurrentPageSelected()}
-        onChange={toggleAllCurrentPage}
-      />
-      <i
-        className="pi pi-chevron-down chevron-icon"
-        onClick={(e) => overlayRef.current?.toggle(e)}
-      />
-    </div>
-  );
-
-  if (error) {
-    return (
-      <div className="app-container">
-        <div className="error-message">
-          <p>Error: {error}</p>
-          <Button label="Retry" onClick={() => loadArtworks(currentPage)} />
-        </div>
-      </div>
-    );
-  }
 
   return (
-    <div className="app-container">
-      <header className="app-header">
-        <h1>Art Institute of Chicago Collection</h1>
-        <p>Browse and select artworks from the collection</p>
+    <div className="page">
+      <div className="bg-ornament" aria-hidden="true" />
+
+      <header className="topbar">
+        <div className="brand">
+          <img className="brand-logo" src={logoUrl} alt="Chai Culture" />
+        </div>
+
+        <nav className="social" aria-label="Social links">
+          <a className="icon-link" href="#" aria-label="Instagram" title="Instagram">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M7.5 2h9A5.5 5.5 0 0 1 22 7.5v9A5.5 5.5 0 0 1 16.5 22h-9A5.5 5.5 0 0 1 2 16.5v-9A5.5 5.5 0 0 1 7.5 2Zm9 2h-9A3.5 3.5 0 0 0 4 7.5v9A3.5 3.5 0 0 0 7.5 20h9a3.5 3.5 0 0 0 3.5-3.5v-9A3.5 3.5 0 0 0 16.5 4Zm-4.5 4.2a3.8 3.8 0 1 1 0 7.6 3.8 3.8 0 0 1 0-7.6Zm0 2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM17.8 6.8a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Z"
+              />
+            </svg>
+          </a>
+          <a className="icon-link" href="#" aria-label="X" title="X">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M18.2 2H21l-6.5 7.5L22.7 22h-6.3l-4.9-7.1L5.6 22H2.8l7-8.1L1.5 2h6.4l4.4 6.5L18.2 2Zm-1.1 18h1.6L6.8 4H5.1l12 16Z"
+              />
+            </svg>
+          </a>
+          <a className="icon-link" href="#" aria-label="LinkedIn" title="LinkedIn">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M4.98 3.5A2.5 2.5 0 1 1 5 8.5a2.5 2.5 0 0 1-.02-5ZM3.5 9h3v12h-3V9Zm6.5 0h2.9v1.7h.1c.4-.8 1.6-1.9 3.4-1.9 3.1 0 3.7 2 3.7 4.7V21h-3v-6.6c0-1.6 0-3.1-1.9-3.1-1.9 0-2.2 1.5-2.2 3V21h-3V9Z"
+              />
+            </svg>
+          </a>
+        </nav>
       </header>
 
-      {/* Selection Info Bar */}
-      <div className="selection-info">
-        <span>{getTotalSelectedCount()} row(s) selected</span>
-        {getTotalSelectedCount() > 0 && (
-          <Button
-            label="Clear Selection"
-            size="small"
-            severity="secondary"
-            text
-            onClick={() => {
-              setSelectedIds(new Set());
-              setDeselectedIds(new Set());
-              setSelectAllCount(0);
-            }}
-          />
-        )}
-      </div>
+      <main className="hero">
+        <div className="hero-card">
+          <div className="pill">
+            <span className="pill-dot" aria-hidden="true" />
+            <span className="pill-text">Launching Soon</span>
+            <span className="pill-sep" aria-hidden="true">•</span>
+            <span className="pill-sub">{launchLabel}</span>
+          </div>
 
-      {/* Custom Selection Overlay */}
-      <OverlayPanel ref={overlayRef} showCloseIcon>
-        <div className="selection-overlay">
-          <h4>Select rows across all pages</h4>
-          <div className="input-group">
-            <InputNumber
-              value={customSelectCount}
-              onValueChange={(e) => setCustomSelectCount(e.value ?? null)}
-              min={1}
-              max={totalRecords}
-              placeholder="Enter count"
+          <h1 className="headline">Brew the Royal Tradition</h1>
+          <p className="subhead">
+            A premium instant chai premix inspired by royal Indian households — crafted for warm, elegant moments at home.
+          </p>
+
+          <section className="countdown" aria-label="Countdown to launch">
+            <div className="count">
+              <span className="count-num">{String(countdown.days).padStart(2, '0')}</span>
+              <span className="count-label">Days</span>
+            </div>
+            <div className="count">
+              <span className="count-num">{String(countdown.hours).padStart(2, '0')}</span>
+              <span className="count-label">Hours</span>
+            </div>
+            <div className="count">
+              <span className="count-num">{String(countdown.minutes).padStart(2, '0')}</span>
+              <span className="count-label">Minutes</span>
+            </div>
+            <div className="count">
+              <span className="count-num">{String(countdown.seconds).padStart(2, '0')}</span>
+              <span className="count-label">Seconds</span>
+            </div>
+          </section>
+
+          <form className="signup" onSubmit={onSubmit} noValidate>
+            <label className="sr-only" htmlFor="email">Email address</label>
+            <input
+              id="email"
+              className="email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              placeholder="Enter your email for early access"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (status !== 'idle') {
+                  setStatus('idle');
+                  setMessage('');
+                }
+              }}
+              aria-invalid={status === 'error'}
             />
-            <Button label="Submit" onClick={handleCustomSelect} size="small" />
+            <button className="cta" type="submit" disabled={status === 'loading'}>
+              {status === 'loading' ? 'Joining…' : 'Notify me'}
+            </button>
+          </form>
+
+          {message && (
+            <div className={`form-msg ${status}`} role={status === 'error' ? 'alert' : 'status'}>
+              {message}
+            </div>
+          )}
+
+          <div className="fineprint">
+            No spam. Just a royal heads-up when we’re ready to pour.
           </div>
         </div>
-      </OverlayPanel>
 
-      {/* DataTable */}
-      <DataTable
-        value={artworks}
-        selection={getSelectedRows()}
-        onSelectionChange={onSelectionChange}
-        dataKey="id"
-        paginator
-        lazy
-        first={first}
-        rows={PAGE_SIZE}
-        totalRecords={totalRecords}
-        onPage={onPageChange}
-        loading={loading}
-        tableStyle={{ minWidth: '60rem' }}
-        paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport"
-        currentPageReportTemplate="Showing {first} to {last} of {totalRecords} artworks"
-        selectionMode="multiple"
-      >
-        <Column
-          selectionMode="multiple"
-          header={selectionHeader}
-          headerStyle={{ width: '4rem' }}
-        />
-        <Column field="title" header="Title" sortable style={{ minWidth: '16rem' }} />
-        <Column field="place_of_origin" header="Place of Origin" style={{ minWidth: '10rem' }} />
-        <Column field="artist_display" header="Artist" style={{ minWidth: '12rem' }} />
-        <Column field="inscriptions" header="Inscriptions" style={{ minWidth: '12rem' }} />
-        <Column
-          field="date_start"
-          header="Date Start"
-          style={{ minWidth: '8rem' }}
-          body={(rowData: Artwork) => rowData.date_start ?? 'N/A'}
-        />
-        <Column
-          field="date_end"
-          header="Date End"
-          style={{ minWidth: '8rem' }}
-          body={(rowData: Artwork) => rowData.date_end ?? 'N/A'}
-        />
-      </DataTable>
+        <aside className="feature" aria-label="Product highlight">
+          <div className="feature-card">
+            <div className="feature-top">
+              <div className="seal" aria-hidden="true">
+                <span>CC</span>
+              </div>
+              <div className="feature-copy">
+                <h2>Premium Instant Chai</h2>
+                <p>
+                  Deep spice notes, creamy finish, and a regal aroma — designed to taste like tradition, made for today.
+                </p>
+              </div>
+            </div>
+            <ul className="bullets">
+              <li>Rich, warming masala profile</li>
+              <li>Ready in under a minute</li>
+              <li>Crafted for everyday royalty</li>
+            </ul>
+          </div>
+        </aside>
+      </main>
 
-      {loading && (
-        <div className="loading-overlay">
-          <ProgressSpinner />
+      <footer className="footer">
+        <div className="footer-left">
+          <span>© {new Date().getFullYear()} Chai Culture</span>
+          <span className="footer-sep" aria-hidden="true">•</span>
+          <span>Premium Instant Chai Premix</span>
         </div>
-      )}
+
+        <div className="footer-right" aria-label="Contact">
+          <a className="footer-link" href="mailto:jaytrivedi@chaiculture.net">
+            jaytrivedi@chaiculture.net
+          </a>
+          <span className="footer-sep" aria-hidden="true">•</span>
+          <a className="footer-link" href="tel:+19178038116">
+            +1 (917) 803-8116
+          </a>
+        </div>
+      </footer>
     </div>
   );
 }
